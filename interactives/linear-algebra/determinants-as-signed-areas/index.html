@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Determinants as Signed Areas: Why ad − bc Is the Area of a Parallelogram</title>
+<meta name="description" content="Interactive demonstration that the 2 by 2 determinant ad − bc is the signed area of the parallelogram spanned by the vectors (a, b) and (c, d), with a rectangle proof and a shear proof.">
+<style>
+  body { font-family: system-ui, -apple-system, "Segoe UI", Arial, sans-serif; color: #1a1a1a; margin: 0; background: #fff; line-height: 1.45; }
+  main { max-width: 860px; margin: 0 auto; padding: 12px 14px 24px; }
+  h1 { font-size: 1.5rem; margin: 0.2em 0 0.4em; }
+  p { margin: 0.4em 0 0.8em; }
+  a { color: #1f3a8a; }
+  .tabs { display: flex; gap: 8px; flex-wrap: wrap; margin: 10px 0; }
+  .tabs button, button.act { font: inherit; padding: 7px 14px; border: 2px solid #1f3a8a; background: #fff; color: #1f3a8a; border-radius: 6px; cursor: pointer; }
+  .tabs button[aria-pressed="true"] { background: #1f3a8a; color: #fff; }
+  button:focus-visible, input:focus-visible, a:focus-visible { outline: 3px solid #f59e0b; outline-offset: 2px; }
+  canvas { width: 100%; height: auto; display: block; border: 1px solid #9ca3af; border-radius: 6px; background: #fff; }
+  .controls { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 10px 22px; margin: 12px 0; }
+  .controls label { display: block; font-size: 0.95rem; }
+  .controls input[type=range] { width: 100%; }
+  .readout { background: #f3f4f6; border-radius: 6px; padding: 8px 12px; margin: 8px 0; font-size: 1rem; }
+  .box { border: 1px solid #d1d5db; border-radius: 8px; padding: 10px 14px; margin: 12px 0; background: #f8fafc; }
+  table.t { border-collapse: collapse; margin: 6px 0; }
+  table.t th, table.t td { border: 1px solid #d1d5db; padding: 4px 12px; text-align: center; }
+  input[type=text] { font: inherit; padding: 5px 8px; border: 2px solid #9ca3af; border-radius: 6px; width: 15em; max-width: 100%; }
+</style>
+<style>
+  .playbtn { font: inherit; font-weight: 600; padding: 8px 18px; border: 2px solid #166534; background: #15803d; color: #fff; border-radius: 6px; cursor: pointer; }
+  .playbtn[aria-pressed="true"] { background: #fff; color: #15803d; }
+  #eq { min-height: 2.6em; overflow-x: auto; overflow-y: hidden; line-height: 1.9; }
+  mjx-container { max-width: 100%; }
+</style>
+<script>window.MathJax = { tex: { inlineMath: [['\\(', '\\)']] }, svg: { fontCache: 'global' }, startup: { typeset: false, ready: function () { MathJax.startup.defaultReady(); MathJax.startup.promise = MathJax.startup.promise.then(function () { return MathJax.typesetPromise(); }).catch(function () {}); } } };</script>
+<script defer src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-svg.js"></script>
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+  var proto = Object.getOwnPropertyDescriptor(Element.prototype, 'innerHTML'), tc = Object.getOwnPropertyDescriptor(Node.prototype, 'textContent');
+  function ts(el) { if (window.MathJax && MathJax.startup && MathJax.typesetPromise) { MathJax.startup.promise = MathJax.startup.promise.then(function () { MathJax.startup.document.clear(); return MathJax.typesetPromise([el]); }).catch(function () {}); } }
+  function esc(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;'); }
+  document.querySelectorAll('main [id], main .readout, main .box').forEach(function (el) {
+    if (!/^(DIV|P|SPAN|TD)$/.test(el.tagName)) return;
+    var cur = null;
+    Object.defineProperty(el, 'innerHTML', { configurable: true, get: function () { return proto.get.call(el); }, set: function (h) { if (h === cur) return; cur = h; proto.set.call(el, h); ts(el); } });
+    Object.defineProperty(el, 'textContent', { configurable: true, get: function () { return tc.get.call(el); }, set: function (t) { el.innerHTML = esc(t); } });
+  });
+});
+</script>
+</head>
+<body>
+<main>
+  <nav aria-label="Breadcrumb" style="margin:4px 0 8px;font-size:0.95rem"><a href="../">&larr; All linear algebra demonstrations</a></nav>
+  <h1>Determinants as Signed Areas: Why \(ad - bc\) Is the Area of a Parallelogram</h1>
+  <p>Take two vectors \(\mathbf{u} = (a, b)\) and \(\mathbf{v} = (c, d)\) in the plane and use them as two sides of a parallelogram. Its area, with a sign that records which way you turn from \(\mathbf{u}\) to \(\mathbf{v}\), is \(ad - bc\). That is the determinant of the matrix whose columns are \(\mathbf{u}\) and \(\mathbf{v}\). The three pictures below show why.</p>
+  <div class="readout" id="eq" style="font-size:1.05rem"></div>
+  <div class="tabs" role="group" aria-label="Picture"><button type="button" class="act" id="t_area" aria-pressed="false">Signed area</button><button type="button" class="act" id="t_box" aria-pressed="false">Rectangle proof</button><button type="button" class="act" id="t_shear" aria-pressed="false">Shear proof</button></div>
+  <canvas id="cv" width="800" height="520" role="img" aria-label="The plane with vectors u equal to (a, b) in blue and v equal to (c, d) in orange, and the parallelogram they span. The signed area of the parallelogram is a times d minus b times c."></canvas>
+  <div class="controls">
+    <label>\(a\): <output id="aOut"></output> <input type="range" id="a" min="1" max="4" step="1" value="3"></label>
+    <label>\(b\): <output id="bOut"></output> <input type="range" id="b" min="-3" max="3" step="1" value="1"></label>
+    <label>\(c\): <output id="cOut"></output> <input type="range" id="c" min="-3" max="3" step="1" value="1"></label>
+    <label>\(d\): <output id="dOut"></output> <input type="range" id="d" min="-3" max="3" step="1" value="2"></label>
+    <label id="prLab">Progress: <input type="range" id="pr" min="0" max="100" step="1" value="100"></label>
+    <div><button type="button" class="playbtn" id="anim" aria-pressed="false">&#9654; Play the animation</button><script>(function(){var b=document.getElementById("anim"),on=false;function paint(){b.setAttribute("aria-pressed",on);b.textContent=(on?"\u23F8 Pause the animation":"\u25B6 Play the animation");}Object.defineProperty(b,"checked",{get:function(){return on;},set:function(v){on=!!v;paint();}});b.addEventListener("click",function(){on=!on;paint();b.dispatchEvent(new Event("change"));});paint();})();</script></div>
+  </div>
+  <div class="readout" id="note" aria-live="polite"></div>
+  <h2 style="font-size:1.15rem;margin:1.2em 0 0.3em">Questions to think about</h2>
+  <ol style="padding-left:1.4em">
+    <li style="margin-bottom:0.6em">Set \(\mathbf{v} = 2\mathbf{u}\), for example \(a = 1, b = 1, c = 2, d = 2\). What is the determinant, and why does the picture make that obvious?</li>
+    <li style="margin-bottom:0.6em">Swap the two columns by exchanging \(a\) with \(c\) and \(b\) with \(d\). What happens to the sign of the determinant, and what happens to the orientation arc?</li>
+    <li style="margin-bottom:0.6em">In the shear proof, why does sliding \(\mathbf{v}\) in the direction of \(\mathbf{u}\) leave the area unchanged? Think about the base and the height.</li>
+  </ol>
+</main>
+<script>
+(function () {
+  var cv = document.getElementById('cv'), ctx = cv ? cv.getContext('2d') : null, W = 800, H = 520;
+  var dpr = Math.min(window.devicePixelRatio || 1, 2);
+  if (cv) { cv.width = W * dpr; cv.height = H * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0); }
+  function $(id) { return document.getElementById(id); }
+  function fmt(n) { return String(+n.toFixed(2)).replace('-', '\u2212'); }
+  function sgn(n) { return (n < 0 ? ' − ' : ' + ') + fmt(Math.abs(n)); }
+  function ease(u) { u = Math.max(0, Math.min(1, u)); return u * u * (3 - 2 * u); }
+  function R(x, y, w, h, fill, stroke, lw) {
+    ctx.fillStyle = fill; ctx.fillRect(x, y, w, h);
+    if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = lw || 2; ctx.strokeRect(x, y, w, h); }
+  }
+  function T(txt, x, y, size, col, align) {
+    ctx.font = 'bold ' + (size || 16) + 'px system-ui, sans-serif'; ctx.fillStyle = col || '#111';
+    ctx.textAlign = align || 'center'; ctx.textBaseline = 'middle'; ctx.fillText(txt, x, y);
+  }
+  function lbl(t, x, y, w, h, col) { if (w > 38 && h > 24) T(t, x + w / 2, y + h / 2, Math.min(24, Math.max(12, Math.min(w, h) / 3)), col); }
+  function clear() { ctx.clearRect(0, 0, W, H); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, W, H); }
+  function dashRect(x, y, w, h, col, fill) {
+    if (fill) { ctx.fillStyle = fill; ctx.fillRect(x, y, w, h); }
+    ctx.save(); ctx.setLineDash([6, 5]); ctx.strokeStyle = col; ctx.lineWidth = 2.5; ctx.strokeRect(x, y, w, h); ctx.restore();
+  }
+  function setTabs(ids, on) { ids.forEach(function (id) { $(id).setAttribute('aria-pressed', id === on ? 'true' : 'false'); }); }
+  var animating = [], last = 0;
+  function onTick(fn) { animating.push(fn); }
+  function tick(ts) { var dt = ts - last; last = ts; animating.forEach(function (f) { f(dt); }); requestAnimationFrame(tick); }
+  requestAnimationFrame(tick);
+  function sp(t, c) { var g = sp.g || (sp.g = document.createElement('canvas').getContext('2d')); g.fillStyle = c; var h = g.fillStyle.replace('#', ''); return '\\textcolor[RGB]{' + parseInt(h.substr(0, 2), 16) + ',' + parseInt(h.substr(2, 2), 16) + ',' + parseInt(h.substr(4, 2), 16) + '}{' + t + '}'; }
+  function hs(t, c) { return '<span style="color:' + c + ';font-weight:bold">' + t + '</span>'; }
+  function halo(txt, x, y, size, col, al) { ctx.font = 'bold ' + (size || 16) + 'px system-ui, sans-serif'; ctx.textAlign = al || 'center'; ctx.textBaseline = 'middle'; ctx.lineWidth = 4; ctx.strokeStyle = '#fff'; ctx.lineJoin = 'round'; ctx.strokeText(txt, x, y); ctx.fillStyle = col || '#111'; ctx.fillText(txt, x, y); }
+
+  var BLU = '#1f3a8a', RED = '#b91c1c', GRN = '#15803d', ORG = '#c2410c', INK = '#1f2937';
+  var FN = {
+    parabola: { f: function (x) { return 0.25 * x * x - 1; }, d: function (x) { return 0.5 * x; }, x0: -4, x1: 4, y0: -1.6, y1: 3.4 },
+    cubic: { f: function (x) { return (x * x * x - 4 * x) / 4; }, d: function (x) { return (3 * x * x - 4) / 4; }, x0: -3, x1: 3, y0: -4, y1: 4 },
+    wave: { f: function (x) { return 1.5 * Math.sin(x); }, d: function (x) { return 1.5 * Math.cos(x); }, x0: -4.5, x1: 4.5, y0: -2.4, y1: 2.4 },
+    corner: { f: function (x) { return 0.6 * Math.abs(x) - 1; }, d: function (x) { return x > 0 ? 0.6 : -0.6; }, x0: -4, x1: 4, y0: -1.6, y1: 3 }
+  };
+  function line(ax, ay, bx, by, col, w, dash) { ctx.save(); ctx.strokeStyle = col; ctx.lineWidth = w || 2; if (dash) ctx.setLineDash(dash); ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(bx, by); ctx.stroke(); ctx.restore(); }
+  function dot(x, y, r, col) { ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fillStyle = col; ctx.fill(); ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.stroke(); }
+  function View(px, py, pw, ph, x0, x1, y0, y1) {
+    var me = this; this.px = px; this.py = py; this.pw = pw; this.ph = ph; this.x0 = x0; this.x1 = x1; this.y0 = y0; this.y1 = y1;
+    this.X = function (x) { return px + (x - x0) / (x1 - x0) * pw; };
+    this.Y = function (y) { return py + ph - (y - y0) / (y1 - y0) * ph; };
+    this.invX = function (sx) { return x0 + (sx - px) / pw * (x1 - x0); };
+    this.on = function () { ctx.save(); ctx.beginPath(); ctx.rect(px, py, pw, ph); ctx.clip(); };
+    this.off = function () { ctx.restore(); };
+    this.axes = function () {
+      ctx.save(); ctx.strokeStyle = '#94a3b8'; ctx.lineWidth = 1.5; ctx.strokeRect(px, py, pw, ph);
+      if (y0 < 0 && y1 > 0) line(px, me.Y(0), px + pw, me.Y(0), '#94a3b8', 1.5);
+      if (x0 < 0 && x1 > 0) line(me.X(0), py, me.X(0), py + ph, '#94a3b8', 1.5);
+      ctx.restore();
+    };
+    this.curve = function (fn, col, w, a, b) {
+      var i, n = 500, lo = a === undefined ? x0 : a, hi = b === undefined ? x1 : b;
+      me.on(); ctx.strokeStyle = col; ctx.lineWidth = w || 3; ctx.lineJoin = 'round'; ctx.beginPath();
+      for (i = 0; i <= n; i++) { var x = lo + (hi - lo) * i / n, y = fn(x); if (i) ctx.lineTo(me.X(x), me.Y(y)); else ctx.moveTo(me.X(x), me.Y(y)); }
+      ctx.stroke(); me.off();
+    };
+    this.slope = function (x, y, m, col, w, dash, half) {
+      var lo = half === undefined ? x0 : x - half, hi = half === undefined ? x1 : x + half;
+      me.on(); line(me.X(lo), me.Y(y + m * (lo - x)), me.X(hi), me.Y(y + m * (hi - x)), col, w, dash); me.off();
+    };
+  }
+  function tabsFor(names, onPick) {
+    var ids = names.map(function (n) { return 't-' + n; });
+    names.forEach(function (n) { $('t-' + n).onclick = function () { setTabs(ids, 't-' + n); onPick(n); }; });
+  }
+  function fnTabs(list) {
+    var labels = { parabola: 'Parabola', cubic: 'Cubic', wave: 'Sine wave', corner: 'Corner (absolute value)' };
+    return '<div class="tabs" role="group" aria-label="Choose a function">' + list.map(function (n, i) { return '<button type="button" id="t-' + n + '" aria-pressed="' + (i === 0 ? 'true' : 'false') + '">' + labels[n] + '</button>'; }).join('') + '</div>';
+  }
+
+  function tabBtns(ids, cb, def) {
+    ids.forEach(function (id) { $(id).onclick = function () {
+      ids.forEach(function (j) { var on = j === id; $(j).setAttribute('aria-pressed', on); $(j).style.background = on ? '#1e3a8a' : ''; $(j).style.color = on ? '#fff' : ''; });
+      cb(id); }; });
+    $(def).onclick();
+  }
+  var S = 44, OX = 140, OY = 262;
+  function X(x) { return OX + S * x; }
+  function Y(y) { return OY - S * y; }
+  function fm(x) { return String(Math.round(x * 10) / 10).replace('-', '−'); }
+  function Ln(x) { x = Math.round(x * 10) / 10; return x < 0 ? '(' + x + ')' : String(x); }
+  function poly(pts, fill) { ctx.fillStyle = fill; ctx.beginPath(); pts.forEach(function (p, k) { if (k) ctx.lineTo(X(p[0]), Y(p[1])); else ctx.moveTo(X(p[0]), Y(p[1])); }); ctx.closePath(); ctx.fill(); }
+  function seg(a, b, col, w, dash) { line(X(a[0]), Y(a[1]), X(b[0]), Y(b[1]), col, w, dash); }
+  function arrow(a, b, col, w) {
+    seg(a, b, col, w);
+    var ax = X(a[0]), ay = Y(a[1]), bx = X(b[0]), by = Y(b[1]), L = Math.hypot(bx - ax, by - ay);
+    if (L < 6) return;
+    var ux = (bx - ax) / L, uy = (by - ay) / L, h = 12;
+    ctx.fillStyle = col; ctx.beginPath(); ctx.moveTo(bx, by); ctx.lineTo(bx - h * ux + 5 * uy, by - h * uy - 5 * ux); ctx.lineTo(bx - h * ux - 5 * uy, by - h * uy + 5 * ux); ctx.closePath(); ctx.fill();
+  }
+  function grid() {
+    clear();
+    for (var i = -4; i <= 16; i++) line(X(i), 0, X(i), H, i === 0 ? '#94a3b8' : '#eef2f7', i === 0 ? 1.6 : 1);
+    for (var j = -7; j <= 7; j++) line(0, Y(j), W, Y(j), j === 0 ? '#94a3b8' : '#eef2f7', j === 0 ? 1.6 : 1);
+  }
+  function cen(pts) { var x = 0, y = 0; pts.forEach(function (p) { x += p[0]; y += p[1]; }); return [x / pts.length, y / pts.length]; }
+  function lab(txt, pts, col, size) { var c = cen(pts); halo(txt, X(c[0]), Y(c[1]) + 5, size || 14, col); }
+
+  var st = { tab: 'area', a: 3, b: 1, c: 1, d: 2, pr: 100, fin: false };
+  function det() { return st.a * st.d - st.b * st.c; }
+  function drawArea() {
+    var a = st.a, b = st.b, c = st.c, d = st.d, D = det(), u = [a, b], v = [c, d], w = [a + c, b + d], O = [0, 0];
+    poly([O, [1, 0], [1, 1], [0, 1]], 'rgba(100,116,139,0.18)');
+    seg(O, [1, 0], '#94a3b8', 1.5); seg([1, 0], [1, 1], '#94a3b8', 1.5); seg([1, 1], [0, 1], '#94a3b8', 1.5); seg([0, 1], O, '#94a3b8', 1.5);
+    poly([O, u, w, v], D > 0.0001 ? 'rgba(22,163,74,0.20)' : D < -0.0001 ? 'rgba(220,38,38,0.18)' : 'rgba(100,116,139,0.2)');
+    seg(u, w, ORG, 2, [6, 5]); seg(v, w, BLU, 2, [6, 5]);
+    arrow(O, u, BLU, 4); arrow(O, v, ORG, 4);
+    var tu = Math.atan2(b, a), tv = Math.atan2(d, c), dl = tv - tu; while (dl > Math.PI) dl -= 2 * Math.PI; while (dl <= -Math.PI) dl += 2 * Math.PI;
+    if (Math.hypot(a, b) > 0.01 && Math.hypot(c, d) > 0.01 && Math.abs(dl) > 0.03) {
+      ctx.strokeStyle = D > 0 ? '#15803d' : '#b91c1c'; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.arc(X(0), Y(0), 46, -tu, -(tu + dl), dl > 0); ctx.stroke();
+      var ea = -(tu + dl), hx = X(0) + 46 * Math.cos(ea), hy = Y(0) + 46 * Math.sin(ea), dir = dl > 0 ? -1 : 1;
+      var tx = -Math.sin(ea) * dir, ty = Math.cos(ea) * dir;
+      ctx.fillStyle = ctx.strokeStyle; ctx.beginPath(); ctx.moveTo(hx + 9 * tx, hy + 9 * ty); ctx.lineTo(hx - 5 * Math.cos(ea) - 3 * tx, hy - 5 * Math.sin(ea) - 3 * ty); ctx.lineTo(hx + 5 * Math.cos(ea) - 3 * tx, hy + 5 * Math.sin(ea) - 3 * ty); ctx.closePath(); ctx.fill();
+    }
+    halo('u = (' + fm(a) + ', ' + fm(b) + ')', X(a) + 8, Y(b) + (b >= 0 ? 18 : -10), 15, BLU, 'left');
+    halo('v = (' + fm(c) + ', ' + fm(d) + ')', X(c) + 8, Y(d) + (d >= 0 ? -10 : 18), 15, ORG, 'left');
+    halo('unit square, area 1', X(0) - 6, Y(0) + 16, 12, '#64748b', 'right');
+    halo('signed area = ad − bc = ' + fm(D), 500, 34, 18, INK, 'left');
+    halo(D > 0.0001 ? 'counterclockwise turn: positive' : D < -0.0001 ? 'clockwise turn: negative' : 'vectors on one line: zero', 500, 60, 14, D > 0 ? '#15803d' : D < 0 ? '#b91c1c' : '#475569', 'left');
+  }
+  function drawBox() {
+    var a = st.a, b = st.b, c = st.c, d = st.d, D = det(), u = [a, b], v = [c, d], w = [a + c, b + d], O = [0, 0], t = st.pr / 100;
+    var ok = a > 0 && b > 0 && c > 0 && d > 0 && D > 0;
+    poly([O, u, w, v], 'rgba(22,163,74,0.20)');
+    seg(O, u, BLU, 3); seg(u, w, ORG, 2.5); seg(w, v, BLU, 2.5); seg(v, O, ORG, 3);
+    arrow(O, u, BLU, 4); arrow(O, v, ORG, 4);
+    halo('u', X(a) + 12, Y(b) + 16, 16, BLU); halo('v', X(c) - 14, Y(d) - 8, 16, ORG);
+    if (!ok) { halo('This picture needs a, b, c, d all positive with ad > bc.', 480, 34, 15, '#b91c1c', 'left'); halo('Adjust the sliders, or use the shear proof for any signs.', 480, 58, 14, '#475569', 'left'); return; }
+    var pcs = [
+      [[O, [a, 0], u], 'rgba(30,58,138,0.28)', 'ab/2', BLU], [[w, [c, b + d], v], 'rgba(30,58,138,0.28)', 'ab/2', BLU],
+      [[O, [0, d], v], 'rgba(194,65,12,0.28)', 'cd/2', ORG], [[w, [a + c, b], u], 'rgba(194,65,12,0.28)', 'cd/2', ORG],
+      [[[a, 0], [a + c, 0], [a + c, b], u], 'rgba(100,116,139,0.30)', 'bc', '#334155'], [[[0, d], v, [c, b + d], [0, b + d]], 'rgba(100,116,139,0.30)', 'bc', '#334155']];
+    ctx.save(); ctx.globalAlpha = Math.min(1, t / 0.15); ctx.strokeStyle = '#475569'; ctx.lineWidth = 2; ctx.setLineDash([7, 5]); ctx.strokeRect(X(0), Y(b + d), S * (a + c), S * (b + d)); ctx.restore();
+    pcs.forEach(function (p, k) {
+      var al = Math.max(0, Math.min(1, (t - 0.15 - k * 0.14) / 0.1)); if (al <= 0) return;
+      ctx.save(); ctx.globalAlpha = al; poly(p[0], p[1]); lab(p[2], p[0], p[3], 14); ctx.restore();
+    });
+    halo('a + c', X((a + c) / 2), Y(0) + 22, 14, '#475569'); halo('b + d', X(0) - 10, Y((b + d) / 2), 14, '#475569', 'right');
+    ctx.save(); ctx.globalAlpha = Math.max(0, Math.min(1, (t - 0.9) / 0.1)); halo('area = (a + c)(b + d) − ab − cd − 2bc', 470, 34, 15, INK, 'left'); halo('= ad − bc = ' + D, 470, 60, 15, INK, 'left'); ctx.restore();
+  }
+  function drawShear() {
+    var a = st.a, b = st.b, c = st.c, d = st.d, D = det(), p = st.pr / 50, e = d - b * c / a, O = [0, 0];
+    var u = [a, b], v;
+    if (p <= 1) v = [c - p * (c / a) * a, d - p * (c / a) * b]; else { v = [0, e]; var k = Math.abs(e) > 1e-9 ? (p - 1) * b / e : 0; u = [a - k * 0, b - k * e]; }
+    if (p > 1) { u = [a, b - (p - 1) * b]; }
+    var w = [u[0] + v[0], u[1] + v[1]];
+    poly([O, [a, b], [a + c, b + d], [c, d]], 'rgba(100,116,139,0.06)');
+    seg(O, [a, b], '#94a3b8', 1.2, [5, 5]); seg([a, b], [a + c, b + d], '#94a3b8', 1.2, [5, 5]); seg([a + c, b + d], [c, d], '#94a3b8', 1.2, [5, 5]); seg([c, d], O, '#94a3b8', 1.2, [5, 5]);
+    if (p < 1) { var dd = [a, b], L = Math.hypot(a, b); seg([v[0] - 12 * a / L, v[1] - 12 * b / L], [v[0] + 12 * a / L, v[1] + 12 * b / L], '#cbd5e1', 1.5, [3, 4]); }
+    poly([O, u, w, v], D > 0.0001 ? 'rgba(22,163,74,0.22)' : D < -0.0001 ? 'rgba(220,38,38,0.20)' : 'rgba(100,116,139,0.2)');
+    seg(u, w, ORG, 2, [6, 5]); seg(v, w, BLU, 2, [6, 5]);
+    arrow(O, u, BLU, 4); arrow(O, v, ORG, 4);
+    halo('u', X(u[0]) + 12, Y(u[1]) + (u[1] >= 0 ? 16 : -8), 16, BLU); halo('v', X(v[0]) + (v[0] >= 0 ? 12 : -12), Y(v[1]) + (v[1] >= 0 ? -8 : 16), 16, ORG);
+    var ar = u[0] * v[1] - u[1] * v[0];
+    halo('area = ' + fm(ar), 500, 34, 18, INK, 'left');
+    halo(p < 1 ? 'Stage 1: slide v along u' : p < 2 ? 'Stage 2: slide u along v' : 'Rectangle: a × e = ' + fm(a) + ' × ' + fm(e), 500, 60, 14, '#475569', 'left');
+    if (p >= 2) { halo('a', X(a / 2), Y(0) + (e >= 0 ? 20 : -10), 15, BLU); halo('e', X(0) - 12, Y(e / 2) + 5, 15, ORG, 'right'); }
+  }
+  function draw() {
+    $('aOut').textContent = fm(st.a); $('bOut').textContent = fm(st.b); $('cOut').textContent = fm(st.c); $('dOut').textContent = fm(st.d);
+    $('prLab').style.display = st.tab === 'area' ? 'none' : '';
+    grid();
+    var D = det(), a = st.a, b = st.b, c = st.c, d = st.d, mat = '\\det\\begin{pmatrix} ' + sp('a', BLU) + ' & ' + sp('c', ORG) + ' \\\\ ' + sp('b', BLU) + ' & ' + sp('d', ORG) + ' \\end{pmatrix} = ad - bc';
+    var num = '\\(' + mat + ' = ' + Ln(a) + '\\cdot ' + Ln(d) + ' - ' + Ln(b) + '\\cdot ' + Ln(c) + ' = ' + fm(D).replace('−', '-') + '\\)';
+    $('eq').innerHTML = num;
+    if (st.tab === 'area') {
+      drawArea();
+      $('note').innerHTML = 'The unit square (gray) has area \\(1\\). The matrix with columns \\(\\mathbf{u}\\) and \\(\\mathbf{v}\\) sends it to the parallelogram, so the determinant tells you how much areas get scaled. It is positive when the turn from \\(\\mathbf{u}\\) to \\(\\mathbf{v}\\) is counterclockwise (green), negative when it is clockwise (red), and zero when the vectors lie on one line, because the parallelogram is flat. Try setting \\(d\\) below \\(\\tfrac{bc}{a}\\) to watch the sign change.';
+    } else if (st.tab === 'box') {
+      drawBox();
+      var ok = a > 0 && b > 0 && c > 0 && d > 0 && D > 0;
+      $('note').innerHTML = ok ? 'Enclose the parallelogram in a rectangle of size \\((a + c) \\times (b + d)\\). Six pieces are left over: two triangles with legs \\(a\\) and \\(b\\) (area \\(\\tfrac12 ab\\) each), two triangles with legs \\(c\\) and \\(d\\) (area \\(\\tfrac12 cd\\) each), and two rectangles that are \\(b\\) by \\(c\\). Subtracting them gives \\((a+c)(b+d) - ab - cd - 2bc = ad - bc\\). For these values: \\(' + (a + c) * (b + d) + ' - ' + a * b + ' - ' + c * d + ' - ' + 2 * b * c + ' = ' + D + '\\).'
+        : 'This picture needs all four numbers positive with \\(ad > bc\\), so that the parallelogram sits inside the rectangle as drawn. Choose values like that, or use the shear proof, which works for any signs.';
+    } else {
+      drawShear();
+      $('note').innerHTML = 'Sliding \\(\\mathbf{v}\\) in the direction of \\(\\mathbf{u}\\) does not change the base or the height, so the area stays the same. Slide until \\(\\mathbf{v}\\) lands on the \\(y\\)-axis at \\((0, e)\\), where \\(e = d - \\tfrac{bc}{a}\\). Then slide \\(\\mathbf{u}\\) along \\(\\mathbf{v}\\) until it lands on the \\(x\\)-axis at \\((a, 0)\\). What remains is an \\(a \\times e\\) rectangle with area \\(ae = ad - bc\\), and a negative \\(e\\) gives a negative area. Drag the progress slider and watch the area readout stay put.';
+    }
+  }
+  ['a', 'b', 'c', 'd'].forEach(function (id) { $(id).oninput = function () { st[id] = parseInt(this.value, 10); draw(); }; });
+  $('pr').oninput = function () { st.pr = parseInt(this.value, 10); draw(); };
+  tabBtns(['t_area', 't_box', 't_shear'], function (id) {
+    st.tab = id === 't_area' ? 'area' : id === 't_box' ? 'box' : 'shear';
+    if (st.tab === 'box') { st.a = Math.max(st.a, 1); }
+    st.pr = 100; $('pr').value = 100; st.fin = false; $('anim').checked = false; draw(); }, 't_area');
+  onTick(function (dt) {
+    if (!$('anim').checked) return;
+    if (st.tab === 'area') {
+      if (st.fin) { st.fin = false; st.d = -3; }
+      st.d = Math.min(3, st.d + dt * 0.0012); if (st.d >= 3) { st.fin = true; $('anim').checked = false; }
+      $('d').value = Math.round(st.d);
+    } else {
+      var mx = st.tab === 'box' ? 100 : 100;
+      if (st.fin) { st.fin = false; st.pr = 0; }
+      st.pr = Math.min(mx, st.pr + dt * 0.02); if (st.pr >= mx) { st.fin = true; $('anim').checked = false; }
+      $('pr').value = Math.round(st.pr);
+    }
+    draw();
+  });
+  draw();
+
+})();
+</script>
+</body>
+</html>
